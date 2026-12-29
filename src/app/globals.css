@@ -1,0 +1,61 @@
+@import "tailwindcss";
+@import "../styles/tokens.css";
+
+@layer base {
+  body {
+    background: var(--color-cloth);
+    color: var(--color-indigo);
+    font-family: var(--font-sans);
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  /* Two-tone ring: visible on both light and indigo backgrounds. */
+  :focus-visible {
+    outline: 2px solid var(--color-indigo);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--color-marigold);
+  }
+}
+
+/* Running stitch, drawn in the current text colour. */
+@utility stitch {
+  height: 2px;
+  background: repeating-linear-gradient(
+    90deg,
+    currentColor 0 12px,
+    transparent 12px 19px
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Used by StitchFrame. */
+.sew {
+  stroke-dasharray: 1;
+  animation: sew 2.2s 0.3s var(--ease-cloth) both;
+}
+
+@keyframes sew {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}

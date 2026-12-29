@@ -1,0 +1,31 @@
+/* Indigo Mill design tokens. Change a value here and the whole site follows. */
+@theme inline {
+  /* Remove Tailwind's default palette so only our colours can be used. */
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-cloth: #eef1f5; /* page background */
+  --color-thread: #c9d0de; /* borders */
+  --color-slate: #525b80; /* secondary text */
+  --color-indigo: #1f2a5c; /* main brand colour and text */
+  --color-indigo-deep: #151d42; /* pressed and hover */
+  --color-marigold: #f2a900; /* accent; never small text on light */
+  --color-marigold-light: #ffc13d;
+  --color-madder: #a8261c; /* errors */
+
+  --font-display: var(--font-rozha), Georgia, serif;
+  --font-sans: var(--font-hind), system-ui, sans-serif;
+
+  --text-display: clamp(3.25rem, 11vw, 8.5rem);
+  --text-display--line-height: 0.95;
+  --text-heading: clamp(2rem, 4.5vw, 3.5rem);
+  --text-heading--line-height: 1.05;
+  --text-title: 1.375rem;
+  --text-title--line-height: 1.2;
+
+  /* Page spacing: px-gutter at the sides, py-section between sections. */
+  --spacing-gutter: clamp(1rem, 4vw, 4rem);
+  --spacing-section: clamp(3rem, 8vw, 7rem);
+
+  --radius-tag: 2px;
+  --ease-cloth: cubic-bezier(0.22, 0.8, 0.3, 1);
+}

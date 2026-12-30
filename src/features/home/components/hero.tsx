@@ -1,9 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
+import { ViewTransition } from "react";
 import { buttonStyles } from "@/components/ui/button";
 import { StitchFrame } from "@/components/ui/stitch-frame";
 import { WovenLabel } from "@/components/ui/woven-label";
-import type { ProductSummary } from "@/features/catalog/types";
+import { photoName, type ProductSummary } from "@/features/catalog/types";
 import { formatPrice } from "@/lib/price";
 
 export function Hero({ product }: { product?: ProductSummary }) {
@@ -32,15 +33,17 @@ export function Hero({ product }: { product?: ProductSummary }) {
         <figure className="relative md:w-[40vw] lg:w-auto">
           <div className="relative aspect-3/4 w-full rounded-tag bg-cloth p-4 lg:h-[calc(100dvh-11.5rem)] lg:max-h-200 lg:min-h-130 lg:w-auto">
             <div className="relative size-full overflow-hidden">
-              <Image
-                src={photo.url}
-                alt={photo.alt}
-                fill
-                preload
-                fetchPriority="high"
-                sizes="(min-width: 768px) 40vw, 85vw"
-                className="object-cover"
-              />
+              <ViewTransition name={photoName(product.slug)} share="morph" default="none">
+                <Image
+                  src={photo.url}
+                  alt={photo.alt}
+                  fill
+                  preload
+                  fetchPriority="high"
+                  sizes="(min-width: 768px) 40vw, 85vw"
+                  className="object-cover"
+                />
+              </ViewTransition>
             </div>
             <StitchFrame />
           </div>
@@ -50,6 +53,12 @@ export function Hero({ product }: { product?: ProductSummary }) {
               <span>{formatPrice(product.price)}</span>
             </WovenLabel>
           </figcaption>
+          <Link
+            href={`/products/${product.slug}`}
+            prefetch={true}
+            aria-label={`View ${product.name}`}
+            className="absolute inset-0 rounded-tag"
+          />
         </figure>
       )}
     </section>

@@ -402,3 +402,110 @@ The hero's name and price come from the database. If we typed "₹3,299" into th
 - **Q: Can someone attack the database through the search box?** Only letters and numbers are kept, the text is limited to 60 characters, and the database rules still allow reading only.
 
 **Important terms:** query string, URL state, full-text search, tsvector, GIN index, generated column, join, inner join, debounce, optimistic update, transition, drawer, accessible name, screen reader.
+
+## Step 5: The product page (deep notes)
+
+**What and why.** Until now a shopper could look but not touch. Now every card opens a page with photos, price, sizes, a size guide and similar products. Login, bag, payment and try-on all start from this page.
+
+**Files**
+- `src/app/(shop)/products/[slug]/page.tsx`: the page, one file for all 20 products
+- `src/app/(shop)/products/[slug]/loading.tsx`: grey shapes while a page loads
+- `src/features/catalog/queries.ts`: `getProduct` and `getSimilarProducts`
+- `src/features/catalog/types.ts`: what a product and a size must look like
+- `src/features/catalog/similar.ts`: chooses the "You may also like" products
+- `components/product-gallery.tsx`, `size-picker.tsx`, `size-guide.tsx`, `price-tag.tsx`
+- `product-card.tsx` and `hero.tsx`: now link to the product
+- `tests/e2e/product.spec.ts`, `tests/unit/similar.test.ts`
+
+**The journey of one click**
+1. The card's link is visible on screen, so the browser fetches that page early (prefetch).
+2. You click.
+3. The address becomes `/products/poppy-belted-dress`.
+4. The browser photographs the old screen, React draws the new one, and the browser animates between them.
+5. React attaches the tap behaviour to the size picker.
+
+### 1. Dynamic route
+- *Example:* one report card design, filled with different names.
+- *Technical:* a folder in square brackets matches any value and passes it as `params`.
+- *Why:* without it, 20 products need 20 files.
+- *Our code:*
+```tsx
+export async function generateStaticParams() {
+  return (await getProducts(parseFilters({}))).map(({ slug }) => ({ slug }));
+}
+export default async function ProductPage({ params }: Props) {
+  const product = await getProduct((await params).slug);
+  if (!product) notFound();
+```
+  Line 2 lists every slug, so the build makes 20 pages in advance. `(await params).slug` reads the address. `notFound()` stops here and shows the not-found screen.
+
+### 2. One query with linked data
+- *Example:* a librarian brings the book, its photos and the copy count in one trip.
+- *Technical:* embedding follows foreign keys and returns nested objects and lists.
+- *Why:* three separate trips to Mumbai would be slower.
+- *Our code:*
+```ts
+.select(`${productFields}, description, fabric, colour,
+  category:categories!inner(name, department),
+  variants:product_variants(size, stock, ...)`)
+.eq("slug", slug)
+.maybeSingle();
+```
+  `category:categories` means "follow the link to categories and call it category". `.eq` means "where slug equals". `maybeSingle` means "one row, or nothing".
+
+### 3. State
+- *Example:* the shopkeeper remembers "size M" while you talk.
+- *Technical:* a value a component keeps between renders. Changing it makes React run the component again.
+- *Why:* an ordinary variable would reset, and the screen wouldn't update.
+- *Our code:*
+```tsx
+const [size, setSize] = useState(only);
+const chosen = variants.find((variant) => variant.size === size);
+<input type="radio" checked={size === variant.size}
+       onChange={() => setSize(variant.size)} />
+```
+  Only `size` is stored. `chosen` is worked out from it each time, so the two can never disagree. This is called derived state.
+
+### 4. Radio buttons and accessibility
+- *Example:* the buttons on an old radio: pressing one releases the others.
+- *Technical:* native radio inputs with one `name` form a group. The browser gives arrow-key movement and screen reader announcements free.
+- *Why:* boxes made to look like buttons would not work by keyboard.
+- *Our code:* the real input is hidden with `sr-only` and the `<label>` is styled. `has-checked:bg-indigo` colours the label when its input is chosen. `disabled` handles sold-out sizes.
+
+### 5. Server and Client Components on one page
+- *Example:* a printed page with one small calculator stuck on it.
+- *Technical:* only Client Components send their code to the browser. The server passes them data as props, which must be plain data.
+- *Our code:* the page is a Server Component. `size-picker.tsx` and `size-guide.tsx` start with `"use client"`.
+
+### 6. Stretched link
+- *Example:* a whole poster that acts as a doorbell, with one label saying where it goes.
+- *Technical:* the link's `::after` layer is positioned over the whole card, which is `relative`.
+- *Why:* wrapping the card in a link would make a screen reader read price and brand as the link's name.
+- *Our code:* `className="after:absolute after:inset-0"`.
+
+### 7. Shared element transition and prefetch
+- *Example:* a film shot where the same object moves, so you don't lose track of it.
+- *Technical:* React's `ViewTransition` gives a photo on both pages the same name. The browser animates from the old position and size to the new one.
+- *Why prefetch:* if the next page isn't ready at the click, there is no destination photo to grow into.
+- *Our code:* `<ViewTransition name={photoName(product.slug)} share="morph">` and `<Link prefetch={true}>`. It lasts 400ms. Reduced-motion settings switch it off.
+
+### 8. Modal dialog
+- *Example:* a shop assistant holds up a size chart; you read it before carrying on.
+- *Technical:* a modal keeps keyboard focus inside, closes with Escape and returns focus to the button.
+- *Our code:* Base UI's `Dialog`, with a real `<table>` whose `th` headers name each row and column.
+
+### 9. Stale data and race conditions
+- *Example:* a "3 left" sign that nobody has updated.
+- *Technical:* a cached copy may be old. Two buyers acting together on the last item is a race condition.
+- *Our project:* stock shown here is cached. After a quiet period the first visitor may see an older copy. Step 8 must check real stock inside the database when paying.
+
+### 10. Pure functions
+- *Example:* a calculator: same input, same answer.
+- *Technical:* a function that only uses its inputs and changes nothing outside. It is easy to test.
+- *Our code:* `pickSimilar` puts the same category first, then the rest of the department, and leaves out the current product.
+
+**Questions someone might ask**
+- **Q: Why is the chosen size not in the address?** It is a short-lived personal choice. Filters describe a list you may share.
+- **Q: Why are the buttons switched off?** The bag and try-on are not built yet, and a button that does nothing looks broken.
+
+**Important terms:** route, dynamic route, slug, params, prefetch, embedding, state, render, derived state, props, radio group, accessibility, screen reader, modal, focus, view transition, stale data, race condition, pure function.

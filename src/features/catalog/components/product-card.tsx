@@ -1,7 +1,9 @@
 import Image from "next/image";
+import Link from "next/link";
+import { ViewTransition } from "react";
 import { Card } from "@/components/ui/card";
-import { discountPercent, formatPrice } from "@/lib/price";
-import type { ProductSummary } from "../types";
+import { photoName, type ProductSummary } from "../types";
+import { PriceTag } from "./price-tag";
 
 type ProductCardProps = {
   product: ProductSummary;
@@ -13,7 +15,6 @@ type ProductCardProps = {
 
 export function ProductCard({ product, heading: Heading = "h2", featured }: ProductCardProps) {
   const [main, closeUp] = product.images;
-  const discount = discountPercent(product.price, product.mrp);
   // Tells the browser how wide the photo will be, so it downloads the right size.
   const sizes = featured
     ? "(min-width: 768px) 48vw, 92vw"
@@ -22,25 +23,23 @@ export function ProductCard({ product, heading: Heading = "h2", featured }: Prod
   return (
     <Card
       stretch={featured}
-      media={<Image src={main.url} alt={main.alt} fill sizes={sizes} className="object-cover" />}
+      media={
+        <ViewTransition name={photoName(product.slug)} share="morph" default="none">
+          <Image src={main.url} alt={main.alt} fill sizes={sizes} className="object-cover" />
+        </ViewTransition>
+      }
       hoverMedia={
         closeUp && <Image src={closeUp.url} alt="" fill sizes={sizes} className="object-cover" />
       }
     >
       <p className="text-sm text-slate">{product.brand}</p>
-      <Heading className="font-semibold">{product.name}</Heading>
-      <p className="flex flex-wrap items-baseline gap-x-2">
-        <span className="font-semibold">{formatPrice(product.price)}</span>
-        {discount > 0 && (
-          <>
-            <s className="text-sm text-slate">
-              <span className="sr-only">Original price </span>
-              {formatPrice(product.mrp)}
-            </s>
-            <span className="text-sm">{discount}% off</span>
-          </>
-        )}
-      </p>
+      <Heading className="font-semibold">
+        {/* after:absolute after:inset-0 stretches this one link over the whole card. */}
+        <Link href={`/products/${product.slug}`} prefetch={true} className="after:absolute after:inset-0">
+          {product.name}
+        </Link>
+      </Heading>
+      <PriceTag price={product.price} mrp={product.mrp} />
     </Card>
   );
 }

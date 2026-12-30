@@ -3,7 +3,7 @@
 Shopping flow inspired by Myntra. Own name, logo, colours and images. Never copy Myntra branding, assets or product photos.
 
 ## Status
-- Steps 0-4 done. Supabase project "drape" is live in Mumbai (ref dzisgiqxsqietuanldbh), tables and products loaded. Next: step 5 (product page), only after the user says "next".
+- Steps 0-5 done. Supabase project "drape" is live in Mumbai (ref dzisgiqxsqietuanldbh), tables and products loaded. Next: step 6 (login), only after the user says "next".
 - Store name: DRAPÉ (use "drape" in URLs and package names)
 - Design direction: B, Indigo Mill (chosen)
 
@@ -18,6 +18,7 @@ Shopping flow inspired by Myntra. Own name, logo, colours and images. Never copy
 - If a fix fails twice, stop and explain the likely cause.
 - Finish with: files changed, how to check, open issues (short).
 - Do everything you can yourself instead of giving the user manual steps. Ask only for important permissions (cost, accounts, logins, deleting data, publishing) or things only the user can do.
+- Plan with Opus 5.6, implement with Sonnet 5.6 (user runs `/model opusplan`; enter plan mode to plan). If the current model does not fit the task, say so before starting.
 
 ## Learning rules
 The user is a beginner and must be able to explain the whole project. Assume no prior knowledge. After each step, explain in depth, in simple words (no line limit; this replaces the old 10-line limit and overrides "be concise" for explanations). Define every technical word the first time it appears, say why each tool is needed, use everyday comparisons, and walk through real code from the project. Cover:
@@ -28,6 +29,8 @@ The user is a beginner and must be able to explain the whole project. Assume no 
 5. Two questions someone might ask, with short answers
 
 Explain every concept in three parts: (1) a real-life example, (2) the correct technical meaning, (3) exactly what we did in this project, with the file and real code. Never give only the comparison.
+
+Go deep: the user found short explanations too small. For each concept also explain why it exists (what goes wrong without it), what happens step by step inside the computer, the real code line by line, and how it connects to earlier steps. Prefer a few ideas explained fully over many explained in one line. Plans are explained this way too.
 
 Then list the important terms from the step with plain meanings, including how websites work underneath. Do not quiz the user or end explanations with questions. Add the same notes to LEARN.md, step by step. Do not start the next step until the user says "next".
 

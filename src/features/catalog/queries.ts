@@ -3,7 +3,16 @@ import { cacheLife } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public";
 import { discountPercent } from "@/lib/price";
 import { type FilterOptions, type Filters, priceBands, sortSizes, toSearchQuery } from "./filters";
-import { collectionSchema, type Department, filterRowSchema, productSummarySchema } from "./types";
+import { pickSimilar } from "./similar";
+import {
+  collectionSchema,
+  type Department,
+  filterRowSchema,
+  type ProductDetail,
+  productDetailSchema,
+  productSummarySchema,
+  similarCandidateSchema,
+} from "./types";
 
 const productFields =
   "id, slug, name, brand, price, mrp, images:product_images(url, alt)" as const;
@@ -111,4 +120,36 @@ export async function getCollections() {
 
 export async function getCollection(slug: string) {
   return (await getCollections()).find((collection) => collection.slug === slug);
+}
+
+/** One product with its photos, category and sizes, or null if the address is wrong. */
+export async function getProduct(slug: string) {
+  "use cache";
+  cacheLife("minutes");
+
+  const { data, error } = await createPublicClient()
+    .from("products")
+    .select(
+      `${productFields}, description, fabric, colour, category:categories!inner(name, department), variants:product_variants(size, stock, body_chest_cm, body_waist_cm, body_hips_cm, foot_length_cm)`,
+    )
+    .eq("slug", slug)
+    .order("position", { referencedTable: "images" })
+    .order("position", { referencedTable: "variants" })
+    .maybeSingle();
+  if (error) throw new Error(`Could not load the product: ${error.message}`);
+  return data ? productDetailSchema.parse(data) : null;
+}
+
+export async function getSimilarProducts(product: ProductDetail) {
+  "use cache";
+  cacheLife("minutes");
+
+  const { data, error } = await createPublicClient()
+    .from("products")
+    .select(`${productFields}, category:categories!inner(name, department)`)
+    .eq("category.department", product.category.department)
+    .order("created_at", { ascending: false })
+    .order("position", { referencedTable: "images" });
+  if (error) throw new Error(`Could not load similar products: ${error.message}`);
+  return pickSimilar(similarCandidateSchema.array().parse(data), product);
 }

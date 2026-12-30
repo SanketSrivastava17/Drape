@@ -59,3 +59,8 @@
     stroke-dashoffset: 0;
   }
 }
+
+/* A product photo growing from its card into the product page. */
+::view-transition-group(.morph) {
+  animation-duration: 400ms;
+}

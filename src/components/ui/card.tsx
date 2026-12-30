@@ -12,7 +12,7 @@ type CardProps = {
 
 export function Card({ media, hoverMedia, stretch, children }: CardProps) {
   return (
-    <article className="group flex h-full flex-col">
+    <article className="group relative flex h-full flex-col">
       <div
         className={`relative aspect-3/4 overflow-hidden rounded-tag bg-white ${stretch ? "md:aspect-auto md:flex-1" : ""}`}
       >

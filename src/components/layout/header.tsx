@@ -1,14 +1,13 @@
-import { Heart, Search, ShoppingBag, User } from "lucide-react";
+import { Heart, Search, ShoppingBag } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
+import { iconLink } from "@/components/ui/icon-link";
 import { Logo } from "@/components/ui/logo";
 import { Stitch } from "@/components/ui/stitch";
 import { MobileMenu } from "./mobile-menu";
 import { shopLinks } from "./nav-links";
 
-const iconLink =
-  "grid size-11 place-items-center rounded-tag transition-colors hover:bg-white";
-
-export function Header() {
+export function Header({ account }: { account: ReactNode }) {
   return (
     <header className="sticky top-0 z-40 bg-cloth">
       <div className="flex h-16 items-center gap-2 px-gutter md:h-20 md:gap-10">
@@ -37,9 +36,7 @@ export function Header() {
           <Link href="/wishlist" aria-label="Wishlist" className={`${iconLink} max-md:hidden`}>
             <Heart aria-hidden size={22} />
           </Link>
-          <Link href="/login" aria-label="Log in" className={`${iconLink} max-md:hidden`}>
-            <User aria-hidden size={22} />
-          </Link>
+          <div className="max-md:hidden">{account}</div>
           <Link href="/cart" aria-label="Bag" className={iconLink}>
             <ShoppingBag aria-hidden size={22} />
           </Link>

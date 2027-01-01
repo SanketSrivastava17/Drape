@@ -3,7 +3,7 @@
 Shopping flow inspired by Myntra. Own name, logo, colours and images. Never copy Myntra branding, assets or product photos.
 
 ## Status
-- Steps 0-5 done. Supabase project "drape" is live in Mumbai (ref dzisgiqxsqietuanldbh), tables and products loaded. Next: step 6 (login), only after the user says "next".
+- Steps 0-6 done. Supabase project "drape" is live in Mumbai (ref dzisgiqxsqietuanldbh). Next: step 7 (wishlist and cart), only after the user says "next".
 - Store name: DRAPÉ (use "drape" in URLs and package names)
 - Design direction: B, Indigo Mill (chosen)
 
@@ -143,6 +143,10 @@ Row Level Security on every table. Prices in whole paise. Totals calculated on t
 
 ## Data rules
 - Supabase keys are server-only (`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`), read through `src/lib/env.ts`.
+- Logged-in reads and writes use `createSessionClient()`; private pages and actions call `requireUser()` (features/auth).
+- Email confirmation is OFF while building. Before launch: add SMTP, turn it on, and test the email links.
+- Change live auth settings with `config push --workdir` on a file declaring only those settings; preview with `config diff`.
+- Browser tests log in as the test shopper (E2E_EMAIL, E2E_PASSWORD in .env.local).
 - Catalogue reads are cached for about a minute and checked with Zod in `features/catalog/types.ts`.
 - Never edit a migration that has been run; add a new numbered file.
 - Filters live in the address (features/catalog/filters.ts, parse-filters.ts). Give filter navigations transitionTypes ["filter"] so the page does not fade.

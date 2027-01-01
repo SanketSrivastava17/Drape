@@ -3,6 +3,7 @@ import { Hind, Rozha_One } from "next/font/google";
 import { ViewTransition } from "react";
 import { Footer } from "@/components/layout/footer";
 import { Header } from "@/components/layout/header";
+import { AccountLink } from "@/features/auth/components/account-link";
 import "./globals.css";
 
 const rozha = Rozha_One({
@@ -34,7 +35,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to content
         </a>
-        <Header />
+        <Header account={<AccountLink />} />
         {/* Page changes cross-fade; filter changes don't. */}
         <ViewTransition update={{ filter: "none", default: "auto" }}>
           <main id="main" tabIndex={-1} className="flex-1 outline-none">

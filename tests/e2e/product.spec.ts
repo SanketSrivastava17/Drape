@@ -6,7 +6,7 @@ test("a card opens its product, and the photo grows into place", async ({ page }
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   // These header links point to pages built in later steps, so "not found" is expected.
-  const notBuilt = ["/try-on", "/wishlist", "/login", "/cart", "/orders", "/my-model"];
+  const notBuilt = ["/try-on", "/wishlist", "/cart", "/orders", "/my-model"];
   page.on("response", (response) => {
     const { pathname } = new URL(response.url());
     if (response.status() >= 400 && !notBuilt.includes(pathname)) errors.push(pathname);

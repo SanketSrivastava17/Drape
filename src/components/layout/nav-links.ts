@@ -8,5 +8,5 @@ export const accountLinks = [
   { href: "/wishlist", label: "Wishlist" },
   { href: "/orders", label: "Orders" },
   { href: "/my-model", label: "My model" },
-  { href: "/login", label: "Log in" },
+  { href: "/account", label: "Account" },
 ];

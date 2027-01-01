@@ -509,3 +509,114 @@ const chosen = variants.find((variant) => variant.size === size);
 - **Q: Why are the buttons switched off?** The bag and try-on are not built yet, and a button that does nothing looks broken.
 
 **Important terms:** route, dynamic route, slug, params, prefetch, embedding, state, render, derived state, props, radio group, accessibility, screen reader, modal, focus, view transition, stale data, race condition, pure function.
+
+## Step 6: Login (deep notes)
+
+### What was built and why
+Sign up, log in, log out, forgotten password, an account page, and a header icon that knows you.
+The wishlist, bag, orders and try-on photos belong to one person, so the shop must first know who that is.
+
+### The journey of one login, through real code
+Screen -> our server -> Supabase -> cookie -> next page.
+
+1. **The form** (`features/auth/components/auth-form.tsx`). One component draws all five forms.
+   `form.handleSubmit(...)` first runs the Zod rules in the browser. Only if they pass does it call the action.
+2. **The server action** (`features/auth/actions.ts`):
+
+       export async function login(values: unknown, next: string) {
+         const input = loginSchema.safeParse(values);     // 1. check again
+         if (!input.success) return INVALID;
+         const supabase = await createSessionClient();    // 2. connection that can set cookies
+         const { error } = await supabase.auth.signInWithPassword(input.data); // 3. ask Supabase
+         if (error) return { error: explain(error) };     // 4. a plain message
+         redirect(safeNextPath(next), "replace");         // 5. go to the page they wanted
+       }
+
+   `values: unknown` means "trust nothing": anyone can call this without using our form.
+   `"replace"` swaps the login page out of the history, so Back does not return to it.
+3. **Supabase** hashes the typed password, compares, and returns two tokens.
+4. **Cookies**: `createSessionClient` saves the tokens as HttpOnly cookies.
+5. **Every later request** carries them. The database reads the id inside as `auth.uid()`.
+
+### 1. Server actions
+- Real life: a shop counter. You hand over a slip; the work happens behind the counter.
+- Technical: a function marked `"use server"`. It runs only on the server; the browser calls it with a POST request.
+- In our project: `actions.ts`. Because it is a public door, every action validates its input, and the ones
+  that change private data call `requireUser()` first.
+
+### 2. Validation twice, rules once
+- Real life: you check your own exam form, and the office checks it again.
+- Technical: client-side validation gives quick feedback; server-side validation is the real protection.
+- In our project: `schemas.ts` is used by both. `zod-resolver.ts` (about 15 lines) passes Zod's messages to
+  React Hook Form, so no extra package was needed:
+
+       errors[String(issue.path[0])] ??= { type: "zod", message: issue.message };
+
+  `issue.path[0]` is the field's name. `??=` means "set only if empty", so each field shows its first problem.
+
+### 3. Who is asking (`queries.ts`)
+- Real life: checking the hologram on an ID card, not just reading the name on it.
+- Technical: a JWT has a signature. `getClaims()` verifies it; a hand-edited token fails.
+- In our project: `getUser()` returns `{ id, email }` or `null`. `requireUser("/account")` redirects a stranger to
+  `/login?next=%2Faccount` (`%2F` is how `/` is written inside an address). `getAccount()` accepts no id,
+  so nobody can ask for someone else's details.
+
+### 4. Renewing the token (`src/proxy.ts`)
+- Real life: a visitor pass that the front desk reissues before it runs out.
+- Technical: a proxy runs before the page is built. It can still set cookies; a page being drawn cannot.
+- In our project: `getClaims()` renews an expiring token and `setAll` writes the new cookies twice: onto the
+  request (so this page sees them) and onto the response (so the browser keeps them).
+  A browser test sets a token's expiry to the past and checks that a new one arrives.
+
+### 5. The database trigger (`0005_new_user_profile.sql`)
+- Real life: a school opens a student file at admission, without anyone remembering to.
+- Technical: a trigger runs a function after an insert, in the same transaction (all or nothing).
+- In our project:
+
+       security definer          -- run with the owner's rights; the login service cannot write profiles itself
+       set search_path = ''      -- every name must be written in full, so no look-alike table can be used
+       insert into public.profiles (id, full_name) values (new.id, ...);   -- new = the row just added
+       after insert on auth.users for each row execute function public.handle_new_user();
+
+### 6. Static page, personal hole (`account-link.tsx`)
+- Real life: a printed newspaper with your name on a sticker.
+- Technical: `<Suspense>` lets the shared part of a page be prebuilt while the personal part streams in.
+- In our project: only the person icon waits. Product pages are still prebuilt.
+
+### 7. Two traps found while building
+- **Hidden pages stay alive.** Next.js keeps the last pages you left, including what you typed. A test found two
+  "Your name" boxes: one on screen, one on the hidden sign-up page. The form clears itself when hidden:
+
+       useLayoutEffect(() => () => { reset(); setResult(undefined); }, [reset]);
+
+  The inner arrow is the "clean-up", which React runs when the page is hidden.
+- **Reading the clock too early.** The tests passed but the server logged an error on `/account`: Supabase reads
+  the clock to check expiry while Next.js was preparing the page ahead of a click. `await io()` in
+  `server.ts` means "wait for a real request first". Lesson: passing tests are not enough, read the logs.
+
+### 8. Two small safety details
+- **Hydration** is the moment JavaScript takes over the server's HTML. Before it, a click would send the form the
+  old browser way. `method="post"` keeps the password out of the address bar, and the button stays disabled until ready.
+- **Open redirect**: `safeNextPath` only returns addresses inside our site. Tests try `//evil.example`,
+  `/\evil.example` and others.
+
+### Why this way, and one alternative
+Tokens live only in HttpOnly cookies and all login work happens on our server. The alternative is to talk to
+Supabase from the browser: less code, but page scripts could read the tokens.
+
+### If someone asks you
+- **Why check on the server if the form already checks?** The form can be skipped by calling the server directly.
+- **What does logging out do?** It cancels this device's refresh token and deletes the cookies. Other devices stay
+  logged in (`scope: "local"`). A copied access token would still work until it expires, at most an hour.
+
+### Important terms
+- Authentication: proving who you are. Authorisation: what you may do.
+- Session: the time the site remembers you. Cookie: small text the browser sends back with each request.
+- JWT: signed text saying who you are and until when. Refresh token: used only to get a new JWT.
+- HttpOnly: page scripts cannot read the cookie.
+- Route handler: code answering one address without drawing a page (`app/auth/confirm/route.ts`).
+- Redirect: "go to this other address". Enumeration: finding out which emails have accounts.
+
+### Settings changed on the live project
+Email confirmation off, minimum password 8, reset links may return to `http://localhost:3000`.
+Before launch: add an email service (SMTP), then turn confirmation back on.
